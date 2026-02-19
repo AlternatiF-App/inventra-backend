@@ -33,6 +33,9 @@ export class Profile extends BaseEntity {
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
+  @Column({ name: 'password_hash', nullable: true })
+  passwordHash: string;
+
   // Relations
   @OneToMany(() => Transaction, (transaction) => transaction.createdBy)
   transactions: Transaction[];
@@ -43,6 +46,6 @@ export class Profile extends BaseEntity {
   @OneToMany(() => ActivityLog, (log) => log.user)
   activityLogs: ActivityLog[];
 
-  @OneToMany(() => RefreshToken, (token) => token.profile)
+  @OneToMany(() => RefreshToken, (token) => token.user)
   refreshTokens: RefreshToken[];
 }

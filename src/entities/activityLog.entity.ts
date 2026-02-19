@@ -14,14 +14,17 @@ export class ActivityLog extends BaseImmutableEntity {
   })
   action: ActivityAction;
 
-  @Column({ name: 'entity_type' })
-  entityType: string;
+  @Column({ name: 'entity' })
+  entity: string;
 
-  @Column({ name: 'entity_id' })
-  entityId: string;
+  @Column({ name: 'record_id', nullable: true })
+  recordId: string;
 
-  @Column({ type: 'jsonb', nullable: true })
-  changes: Record<string, any>;
+  @Column({ name: 'old_values', type: 'jsonb', nullable: true })
+  oldValues: Record<string, any>;
+
+  @Column({ name: 'new_values', type: 'jsonb', nullable: true })
+  newValues: Record<string, any>;
 
   @Column({ name: 'ip_address', nullable: true })
   ipAddress: string;

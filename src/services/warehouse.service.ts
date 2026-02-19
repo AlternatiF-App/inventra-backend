@@ -11,14 +11,16 @@ export class WarehouseService {
   }
 
   /**
-   * Get all warehouses with optional filtering
+   * Get all warehouses with optional filtering and pagination
    */
   async findAll(filters: {
+    page?: number;
+    limit?: number;
     search?: string;
     city?: string;
     state?: string;
     isActive?: boolean;
-  }): Promise<Warehouse[]> {
+  }): Promise<{ warehouses: Warehouse[]; total: number }> {
     const queryBuilder = this.warehouseRepository.createQueryBuilder('warehouse');
 
     queryBuilder.leftJoinAndSelect('warehouse.manager', 'manager');
@@ -44,7 +46,16 @@ export class WarehouseService {
       });
     }
 
-    return queryBuilder.orderBy('warehouse.name', 'ASC').getMany();
+    // Apply pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    queryBuilder.skip((page - 1) * limit).take(limit);
+
+    const [warehouses, total] = await queryBuilder
+      .orderBy('warehouse.name', 'ASC')
+      .getManyAndCount();
+
+    return { warehouses, total };
   }
 
   /**

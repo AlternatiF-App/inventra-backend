@@ -2,15 +2,11 @@ import express, { Application } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
-import dotenv from 'dotenv';
 import { AppDataSource } from './config/database';
 import { errorMiddleware } from './middleware/error.middleware';
 import routes from './routes';
 import { swaggerSpec } from './config/swagger';
 import swaggerUi from 'swagger-ui-express';
-
-// Load environment variables
-dotenv.config();
 
 const createApp = (): Application => {
   const app = express();

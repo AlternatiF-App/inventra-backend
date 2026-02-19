@@ -1,4 +1,5 @@
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'default-secret-change-in-production';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
@@ -27,9 +28,15 @@ export function generateAccessToken(payload: JwtPayload): string {
 
 /**
  * Generate a refresh token
+ * Adds a unique ID to prevent token collisions
  */
 export function generateRefreshToken(payload: JwtPayload): string {
-  return jwt.sign(payload, JWT_SECRET, {
+  // Add a unique ID to prevent token collisions
+  const refreshPayload = {
+    ...payload,
+    jti: randomUUID(), // JWT ID - unique identifier for this token
+  };
+  return jwt.sign(refreshPayload, JWT_SECRET, {
     expiresIn: REFRESH_TOKEN_EXPIRES_IN,
   } as jwt.SignOptions);
 }

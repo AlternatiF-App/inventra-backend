@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { WarehouseService } from '../services/warehouse.service';
 import { asyncHandler } from '../middleware/error.middleware';
-import { successResponse, createdResponse } from '../utils/apiResponse.util';
+import { successResponse, createdResponse, paginatedResponse } from '../utils/apiResponse.util';
+import { parsePaginationParams } from '../utils/response.util';
 
 const warehouseService = new WarehouseService();
 
@@ -9,11 +10,21 @@ const warehouseService = new WarehouseService();
  * @swagger
  * /api/warehouses:
  *   get:
- *     summary: Get all warehouses
+ *     summary: Get all warehouses with pagination
  *     tags: [Warehouses]
  *     security:
  *       - BearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
  *       - in: query
  *         name: search
  *         schema:
@@ -33,18 +44,43 @@ const warehouseService = new WarehouseService();
  *     responses:
  *       200:
  *         description: Warehouses retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Warehouse'
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
  */
 export const getAllWarehouses = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = parsePaginationParams(req.query);
   const { search, city, state, isActive } = req.query;
 
-  const warehouses = await warehouseService.findAll({
+  const result = await warehouseService.findAll({
+    page,
+    limit,
     search: search as string | undefined,
     city: city as string | undefined,
     state: state as string | undefined,
     isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
   });
 
-  return successResponse(res, warehouses);
+  return paginatedResponse(res, result.warehouses, page, limit, result.total);
 });
 
 /**

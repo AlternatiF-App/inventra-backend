@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { TransactionService } from '../services/transaction.service';
 import { asyncHandler } from '../middleware/error.middleware';
-import { successResponse, createdResponse } from '../utils/apiResponse.util';
+import { successResponse, createdResponse, paginatedResponse } from '../utils/apiResponse.util';
+import { parsePaginationParams } from '../utils/response.util';
 
 const transactionService = new TransactionService();
 
@@ -9,11 +10,21 @@ const transactionService = new TransactionService();
  * @swagger
  * /api/transactions:
  *   get:
- *     summary: Get all transactions
+ *     summary: Get all transactions with pagination
  *     tags: [Transactions]
  *     security:
  *       - BearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
  *       - in: query
  *         name: warehouseId
  *         schema:
@@ -41,11 +52,36 @@ const transactionService = new TransactionService();
  *     responses:
  *       200:
  *         description: Transactions retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Transaction'
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
  */
 export const getAllTransactions = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = parsePaginationParams(req.query);
   const { warehouseId, type, status, startDate, endDate } = req.query;
 
-  const transactions = await transactionService.findAll({
+  const result = await transactionService.findAll({
+    page,
+    limit,
     warehouseId: warehouseId as string | undefined,
     type: type as any,
     status: status as any,
@@ -53,7 +89,7 @@ export const getAllTransactions = asyncHandler(async (req: Request, res: Respons
     endDate: endDate as string | undefined,
   });
 
-  return successResponse(res, transactions);
+  return paginatedResponse(res, result.transactions, page, limit, result.total);
 });
 
 /**

@@ -12,10 +12,13 @@ export const databaseConfig: DataSourceOptions = {
   password: process.env.DB_PASSWORD || '',
   entities: Object.values(entities),
   migrations: ['src/migrations/**/*.ts'],
-  synchronize: false, // Set to true only in development to auto-create tables
+  synchronize: false, // Disable for Supabase (RLS policies conflict with auto-sync)
   logging: process.env.NODE_ENV === 'development',
   namingStrategy: new SnakeCaseNamingStrategy(),
-  ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  // Supabase requires SSL for all connections
+  ssl: process.env.DB_HOST?.includes('supabase.com')
+    ? { rejectUnauthorized: false }
+    : (process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false),
   extra: {
     max: 20, // Maximum number of connections in the pool
     idleTimeoutMillis: 30000,

@@ -34,6 +34,39 @@ export class CategoryService {
   }
 
   /**
+   * Get paginated categories with optional filtering
+   */
+  async findPaginated(
+    page: number,
+    limit: number,
+    search?: string,
+    parentId?: string,
+  ): Promise<[Category[], number]> {
+    const queryBuilder = this.categoryRepository.createQueryBuilder('category');
+
+    if (search) {
+      queryBuilder.andWhere(
+        '(category.name ILIKE :search OR category.description ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    if (parentId) {
+      queryBuilder.andWhere('category.parentId = :parentId', { parentId });
+    }
+
+    queryBuilder.leftJoinAndSelect('category.parent', 'parent');
+
+    const [data, total] = await queryBuilder
+      .orderBy('category.name', 'ASC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getManyAndCount();
+
+    return [data, total];
+  }
+
+  /**
    * Get category by ID
    */
   async findById(id: string): Promise<Category> {

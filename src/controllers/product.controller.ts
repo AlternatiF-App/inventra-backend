@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { ProductService } from '../services/product.service';
 import { asyncHandler } from '../middleware/error.middleware';
 import { successResponse, createdResponse, paginatedResponse } from '../utils/apiResponse.util';
+import { parsePaginationParams } from '../utils/response.util';
 
 const productService = new ProductService();
 
@@ -9,11 +10,21 @@ const productService = new ProductService();
  * @swagger
  * /api/products:
  *   get:
- *     summary: Get all products
+ *     summary: Get all products with pagination
  *     tags: [Products]
  *     security:
  *       - BearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
  *       - in: query
  *         name: search
  *         schema:
@@ -40,11 +51,36 @@ const productService = new ProductService();
  *     responses:
  *       200:
  *         description: Products retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Product'
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
  */
 export const getAllProducts = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = parsePaginationParams(req.query);
   const { search, categoryId, status, sortBy, sortOrder } = req.query;
 
   const result = await productService.findAll({
+    page,
+    limit,
     search: search as string | undefined,
     categoryId: categoryId as string | undefined,
     status: status as any,
@@ -52,7 +88,7 @@ export const getAllProducts = asyncHandler(async (req: Request, res: Response) =
     sortOrder: sortOrder as 'ASC' | 'DESC' | undefined,
   });
 
-  return successResponse(res, result.products);
+  return paginatedResponse(res, result.products, page, limit, result.total);
 });
 
 /**

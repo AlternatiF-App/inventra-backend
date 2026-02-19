@@ -29,15 +29,17 @@ export class TransactionService {
   }
 
   /**
-   * Get all transactions with optional filtering
+   * Get all transactions with optional filtering and pagination
    */
   async findAll(filters: {
+    page?: number;
+    limit?: number;
     warehouseId?: string;
     type?: TransactionType;
     status?: TransactionStatus;
     startDate?: string;
     endDate?: string;
-  }): Promise<Transaction[]> {
+  }): Promise<{ transactions: Transaction[]; total: number }> {
     const queryBuilder = this.transactionRepository.createQueryBuilder('transaction');
 
     queryBuilder
@@ -72,9 +74,16 @@ export class TransactionService {
       });
     }
 
-    return queryBuilder
+    // Apply pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    queryBuilder.skip((page - 1) * limit).take(limit);
+
+    const [transactions, total] = await queryBuilder
       .orderBy('transaction.createdAt', 'DESC')
-      .getMany();
+      .getManyAndCount();
+
+    return { transactions, total };
   }
 
   /**

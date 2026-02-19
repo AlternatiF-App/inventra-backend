@@ -12,9 +12,11 @@ export class ProductService {
   }
 
   /**
-   * Get all products with optional filtering
+   * Get all products with optional filtering and pagination
    */
   async findAll(filters: {
+    page?: number;
+    limit?: number;
     search?: string;
     categoryId?: string;
     status?: ProductStatus;
@@ -51,6 +53,11 @@ export class ProductService {
     const sortOrder = filters.sortOrder || 'DESC';
 
     queryBuilder.orderBy(`product.${sortField}`, sortOrder);
+
+    // Apply pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 10;
+    queryBuilder.skip((page - 1) * limit).take(limit);
 
     const [products, total] = await queryBuilder.getManyAndCount();
 

@@ -27,7 +27,7 @@ const router = Router();
  *       200:
  *         description: Categories retrieved successfully
  */
-router.get('/', categoryController.getAllCategories);
+router.get('/', authMiddleware, categoryController.getAllCategories);
 
 /**
  * @swagger
@@ -41,7 +41,7 @@ router.get('/', categoryController.getAllCategories);
  *       200:
  *         description: Category tree retrieved successfully
  */
-router.get('/tree', categoryController.getCategoryTree);
+router.get('/tree', authMiddleware, categoryController.getCategoryTree);
 
 /**
  * @swagger
@@ -63,7 +63,7 @@ router.get('/tree', categoryController.getCategoryTree);
  *       404:
  *         description: Category not found
  */
-router.get('/:id', categoryController.getCategoryById);
+router.get('/:id', authMiddleware, categoryController.getCategoryById);
 
 /**
  * @swagger
@@ -99,7 +99,7 @@ router.get('/:id', categoryController.getCategoryById);
  *       409:
  *         description: Category with this slug already exists
  */
-router.post('/', requireAdminOrManager, validateBody(CreateCategoryDto), categoryController.createCategory);
+router.post('/', authMiddleware, requireAdminOrManager, validateBody(CreateCategoryDto), categoryController.createCategory);
 
 /**
  * @swagger
@@ -140,7 +140,7 @@ router.post('/', requireAdminOrManager, validateBody(CreateCategoryDto), categor
  *       409:
  *         description: Category with this slug already exists
  */
-router.put('/:id', requireAdminOrManager, validateBody(UpdateCategoryDto), categoryController.updateCategory);
+router.put('/:id', authMiddleware, requireAdminOrManager, validateBody(UpdateCategoryDto), categoryController.updateCategory);
 
 /**
  * @swagger
@@ -164,6 +164,6 @@ router.put('/:id', requireAdminOrManager, validateBody(UpdateCategoryDto), categ
  *       409:
  *         description: Cannot delete category with child categories or products
  */
-router.delete('/:id', requireAdminOrManager, categoryController.deleteCategory);
+router.delete('/:id', authMiddleware, requireAdminOrManager, categoryController.deleteCategory);
 
 export default router;

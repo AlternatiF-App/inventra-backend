@@ -63,6 +63,7 @@ export class AuthService {
       // In production, this would be stored in auth.users via Supabase
       // For now, we'll store a placeholder authUserId
       authUserId: `local_${Date.now()}`,
+      passwordHash: hashedPassword,
     });
 
     // Note: In a real implementation with Supabase Auth,
@@ -103,10 +104,15 @@ export class AuthService {
       throw new UnauthorizedError('Account is inactive');
     }
 
-    // In a real implementation with Supabase Auth,
-    // you would verify the password via Supabase Auth API
-    // For now, we'll skip actual password verification
-    // In production, you might need to query auth.users directly or use Supabase client
+    // Verify password
+    if (!profile.passwordHash) {
+      throw new UnauthorizedError('Invalid credentials');
+    }
+
+    const isPasswordValid = await comparePassword(data.password, profile.passwordHash);
+    if (!isPasswordValid) {
+      throw new UnauthorizedError('Invalid credentials');
+    }
 
     // Log activity
     await this.logActivity(profile.id, ActivityAction.LOGIN, 'profile', profile.id);
@@ -135,7 +141,7 @@ export class AuthService {
     // Check if refresh token exists in DB and is not revoked
     const tokenRecord = await this.refreshTokenRepository.findOne({
       where: { token: refreshToken },
-      relations: ['profile'],
+      relations: ['user'],
     });
 
     if (!tokenRecord) {
@@ -150,7 +156,7 @@ export class AuthService {
       throw new UnauthorizedError('Refresh token has expired');
     }
 
-    if (!tokenRecord.profile.isActive) {
+    if (!tokenRecord.user.isActive) {
       throw new UnauthorizedError('Account is inactive');
     }
 
@@ -164,10 +170,9 @@ export class AuthService {
 
     // Revoke old refresh token and save new one
     tokenRecord.isRevoked = true;
-    tokenRecord.revokedAt = new Date();
     await this.refreshTokenRepository.save(tokenRecord);
 
-    await this.saveRefreshToken(tokenRecord.profileId, tokens.refreshToken);
+    await this.saveRefreshToken(tokenRecord.userId, tokens.refreshToken);
 
     return tokens;
   }
@@ -182,31 +187,30 @@ export class AuthService {
 
     if (tokenRecord) {
       tokenRecord.isRevoked = true;
-      tokenRecord.revokedAt = new Date();
       await this.refreshTokenRepository.save(tokenRecord);
 
       // Log activity
-      await this.logActivity(tokenRecord.profileId, ActivityAction.LOGOUT, 'profile', tokenRecord.profileId);
+      await this.logActivity(tokenRecord.userId, ActivityAction.LOGOUT, 'profile', tokenRecord.userId);
     }
   }
 
   /**
    * Revoke all refresh tokens for a user
    */
-  async revokeAllTokens(profileId: string): Promise<void> {
+  async revokeAllTokens(userId: string): Promise<void> {
     await this.refreshTokenRepository.update(
-      { profileId, isRevoked: false },
-      { isRevoked: true, revokedAt: new Date() },
+      { userId, isRevoked: false },
+      { isRevoked: true },
     );
   }
 
   /**
    * Save refresh token to database
    */
-  private async saveRefreshToken(profileId: string, token: string): Promise<void> {
+  private async saveRefreshToken(userId: string, token: string): Promise<void> {
     const refreshToken = this.refreshTokenRepository.create({
       token,
-      profileId,
+      userId,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
       isRevoked: false,
     });
@@ -233,16 +237,18 @@ export class AuthService {
   private async logActivity(
     userId: string,
     action: ActivityAction,
-    entityType: string,
-    entityId: string,
-    changes?: Record<string, any>,
+    entity: string,
+    recordId?: string,
+    oldValues?: Record<string, any>,
+    newValues?: Record<string, any>,
   ): Promise<void> {
     const log = this.activityLogRepository.create({
       userId,
       action,
-      entityType,
-      entityId,
-      changes,
+      entity,
+      recordId,
+      oldValues,
+      newValues,
     });
 
     await this.activityLogRepository.save(log);

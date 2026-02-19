@@ -1,16 +1,14 @@
 import {
   Entity,
   Column,
-  Tree,
-  TreeParent,
-  TreeChildren,
+  ManyToOne,
   OneToMany,
+  JoinColumn,
 } from 'typeorm';
 import { BaseEntity } from './base.entity';
 import { Product } from './Product.entity';
 
 @Entity('categories')
-@Tree('closure-table')
 export class Category extends BaseEntity {
   @Column()
   name: string;
@@ -24,11 +22,15 @@ export class Category extends BaseEntity {
   @Column({ name: 'image_url', nullable: true })
   imageUrl: string;
 
-  // Self-referencing for hierarchical categories
-  @TreeParent({ onDelete: 'SET NULL' })
+  // Self-referencing for hierarchical categories (simple parent-child)
+  @Column({ name: 'parent_id', nullable: true })
+  parentId: string | null;
+
+  @ManyToOne(() => Category, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'parent_id' })
   parent: Category | null;
 
-  @TreeChildren()
+  @OneToMany(() => Category, (category) => category.parent)
   children: Category[];
 
   @OneToMany(() => Product, (product) => product.category)

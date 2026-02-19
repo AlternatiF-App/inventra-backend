@@ -1,7 +1,8 @@
 import { Request, Response } from 'express';
 import { CategoryService } from '../services/category.service';
 import { asyncHandler } from '../middleware/error.middleware';
-import { successResponse, createdResponse } from '../utils/apiResponse.util';
+import { successResponse, createdResponse, paginatedResponse } from '../utils/apiResponse.util';
+import { parsePaginationParams } from '../utils/response.util';
 
 const categoryService = new CategoryService();
 
@@ -9,11 +10,21 @@ const categoryService = new CategoryService();
  * @swagger
  * /api/categories:
  *   get:
- *     summary: Get all categories
+ *     summary: Get all categories with pagination
  *     tags: [Categories]
  *     security:
  *       - BearerAuth: []
  *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 10
  *       - in: query
  *         name: search
  *         schema:
@@ -25,15 +36,41 @@ const categoryService = new CategoryService();
  *     responses:
  *       200:
  *         description: Categories retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Category'
+ *                 meta:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     totalPages:
+ *                       type: integer
  */
 export const getAllCategories = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = parsePaginationParams(req.query);
   const { search, parentId } = req.query;
-  const categories = await categoryService.findAll(
+
+  const [categories, total] = await categoryService.findPaginated(
+    page,
+    limit,
     (search as string | undefined) || undefined,
     (parentId as string | undefined) || undefined,
   );
 
-  return successResponse(res, categories);
+  return paginatedResponse(res, categories, page, limit, total);
 });
 
 /**
